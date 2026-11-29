@@ -24,6 +24,8 @@ for document in \
   docs/OPERATIONS.md \
   docs/CONTRIBUTING.md \
   docs/COMPONENTS.md \
+  docs/TOFU.md \
+  docs/HANDOFF.md \
   docs/components/technitium.md \
   docs/components/nginx.md; do
   [[ -f "${document}" ]] || fail "missing ${document}"
@@ -42,9 +44,44 @@ for role_dir in roles/*/; do
   done
 done
 
-# Production inventory must remain outside the public repository.
-if [[ -d inventories/prod ]]; then
-  fail "inventories/prod must not exist in the public repository; use a private inventory directory"
+# Every environment must have committed generation templates. The encrypted
+# outputs are produced by a human with `make generate` and are not present in a
+# clean checkout.
+for environment in dev prod; do
+  [[ -f "inventories/${environment}/hosts.yml" ]] || \
+    fail "missing inventories/${environment}/hosts.yml"
+  [[ -f "inventories/${environment}/group_vars/all/environment.sops.yml.example" ]] || \
+    fail "missing inventories/${environment}/group_vars/all/environment.sops.yml.example"
+  [[ -f "inventories/${environment}/group_vars/all/infrastructure.sops.yml.example" ]] || \
+    fail "missing inventories/${environment}/group_vars/all/infrastructure.sops.yml.example"
+  if grep -vE '^[[:space:]]*#' \
+    "inventories/${environment}/group_vars/all/infrastructure.sops.yml.example" |
+    grep -qE 'secret_|password|token'; then
+    fail "infrastructure.sops.yml.example must not contain credentials"
+  fi
+done
+
+for required in \
+  tofu/versions.tf \
+  tofu/providers.tf \
+  tofu/main.tf \
+  tofu/outputs.tf \
+  tofu/.tflint.hcl \
+  tofu/.terraform.lock.hcl \
+  tofu/prod.sops.yml.example \
+  scripts/tofu.sh \
+  scripts/generate.sh \
+  scripts/render-example.py \
+  inventories/ci/hosts.yml; do
+  [[ -f "${required}" ]] || fail "missing ${required}"
+done
+
+# Production connection data and secrets must be encrypted. The only plaintext
+# production files are the host shells and non-secret wiring.
+if grep -RInE --include='*.yml' --exclude='*.sops.yml' --exclude='*.example' \
+  'ansible_host:|ansible_ssh_private_key_file:|secret_[a-z_]+:' \
+  inventories/prod; then
+  fail "production connection data or secrets must live in encrypted .sops.yml files"
 fi
 
 # Test-only app configuration must never enter normal convergence.
@@ -159,9 +196,12 @@ def versions(path):
 
 
 dev_versions = versions("inventories/dev/group_vars/dns/versions.yml")
-template_versions = versions("inventories/prod.example/group_vars/dns/versions.yml")
-if dev_versions != template_versions:
-    sys.exit("dev and prod.example component versions differ; keep the template aligned")
+prod_versions = versions("inventories/prod/group_vars/dns/versions.yml")
+ci_versions = versions("inventories/ci/group_vars/dns/versions.yml")
+if dev_versions != prod_versions:
+    sys.exit("dev and prod component versions differ; keep environments aligned")
+if dev_versions != ci_versions:
+    sys.exit("dev and ci component versions differ; keep the test harness aligned")
 
 for collection in requirements("requirements.yml").get("collections", []):
     if not collection.get("version"):

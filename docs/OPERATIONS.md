@@ -3,7 +3,7 @@
 ## Health
 
 ```bash
-make verify-prod PROD_INVENTORY=~/.config/technitium-ansible/prod/hosts.yml
+make verify-prod
 ```
 
 Checks:
@@ -19,6 +19,25 @@ Checks:
 - NGINX service and certificate material
 - HTTPS response through NGINX
 - Certbot timer when Let's Encrypt is enabled
+
+## VM lifecycle
+
+The production VM is managed by OpenTofu:
+
+```bash
+make tf-plan ENV=prod
+make tf-apply ENV=prod
+```
+
+Review the plan before apply. A VM rebuild changes the MAC address and may
+change the disk; the static address and VLAN come from the encrypted
+infrastructure file. Rebuilds do not restore application data, so keep the
+external backup current.
+
+If the VLAN or static address changes, update
+`inventories/prod/group_vars/all/infrastructure.sops.yml`, then update
+`technitium_server_address` in `environment.sops.yml` to match. Run
+`make tf-plan ENV=prod` before applying.
 
 ## Console access
 
@@ -42,7 +61,8 @@ Configure in the Technitium web UI:
 - blocklists and apps
 - users, groups, API tokens, 2FA
 
-Ansible does not reconcile these settings.
+Ansible does not reconcile these settings. For clients on other VLANs, configure
+the router DHCP relay to forward to the server address.
 
 ## Certificates
 
@@ -58,22 +78,22 @@ No inbound port 80 is required.
 ## OS updates
 
 ```bash
-make update-prod PROD_INVENTORY=~/.config/technitium-ansible/prod/hosts.yml
+make update-prod
 ```
 
 This applies security updates, re-converges the host, and verifies it. A reboot
 is deferred unless `REBOOT=true` is passed:
 
 ```bash
-make update-prod PROD_INVENTORY=... REBOOT=true
+make update-prod REBOOT=true
 ```
 
 ## Technitium image updates
 
 1. Review the Technitium changelog.
 2. Take an application backup through the UI or external platform.
-3. Update `technitium_version` and `technitium_image_digest` in the private
-   production inventory in a dedicated change.
+3. Update `technitium_version` and `technitium_image_digest` in a dedicated
+   change in both development and production version files.
 4. Test in development.
 5. Apply with `make deploy-prod`.
 6. Verify DNS, DHCP, console, and certificates.
@@ -96,7 +116,8 @@ Application log and stats retention are configured in the Technitium UI.
 ## Disk
 
 Watch `/var/lib/technitium` and `/var/log/technitium`. A full disk can break DNS
-and DHCP.
+and DHCP. Disk size is set by `dns_vm_disk_gb` before first boot; growing it
+later requires a Proxmox resize and guest filesystem growth.
 
 ## Emergency stop
 

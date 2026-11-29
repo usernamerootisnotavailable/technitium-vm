@@ -7,7 +7,7 @@ cd "${root}"
 export ANSIBLE_CONFIG="${root}/ansible.cfg"
 export ANSIBLE_COLLECTIONS_PATH="${root}/collections"
 ansible_playbook="${ANSIBLE_PLAYBOOK:-ansible-playbook}"
-secret_file="${TMPDIR:-/tmp}/technitium-host-dev-test-secrets.yml"
+secret_file="${TMPDIR:-/tmp}/technitium-host-ci-test-secrets.yml"
 
 generate_secrets() {
   umask 077
@@ -30,25 +30,25 @@ fi
 
 echo "Applying site.yml with ephemeral test secrets"
 "${ansible_playbook}" \
-  -i inventories/dev/hosts.yml \
+  -i inventories/ci/hosts.yml \
   site.yml \
   --extra-vars "@${secret_file}"
 
 echo "Verifying the host"
 "${ansible_playbook}" \
-  -i inventories/dev/hosts.yml \
+  -i inventories/ci/hosts.yml \
   playbooks/verify.yml \
   --extra-vars "@${secret_file}"
 
 echo "Proving DHCP with a test-only temporary scope"
 "${ansible_playbook}" \
-  -i inventories/dev/hosts.yml \
+  -i inventories/ci/hosts.yml \
   playbooks/tests/dhcp.yml \
   --extra-vars "@${secret_file}"
 
 echo "Checking idempotence"
 second_run="$("${ansible_playbook}" \
-  -i inventories/dev/hosts.yml \
+  -i inventories/ci/hosts.yml \
   site.yml \
   --extra-vars "@${secret_file}")"
 printf '%s\n' "${second_run}"

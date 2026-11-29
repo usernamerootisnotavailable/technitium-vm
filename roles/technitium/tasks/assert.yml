@@ -89,6 +89,15 @@
       loop_control:
         label: "{{ item }}"
 
+    - name: Require the server address to match the connection address
+      ansible.builtin.assert:
+        that:
+          - technitium_server_address == ansible_host
+        fail_msg: >-
+          technitium_server_address must equal ansible_host. OpenTofu assigns
+          the VM address from ansible_host; keep both encrypted values in sync.
+        quiet: true
+
     - name: Read the LAN interface addresses
       ansible.builtin.command:
         argv:

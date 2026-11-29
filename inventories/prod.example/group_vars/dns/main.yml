@@ -1,3 +1,0 @@
----
-# Application settings are configured in the Technitium web UI.
-technitium_admin_password: "{{ secret_technitium_admin_password | mandatory }}"

@@ -6,12 +6,8 @@ common_firewall_enabled: true
 common_require_selinux: true
 common_firewall_zone: public
 
-# Replace with the SSH administrator and automation source networks.
-common_firewall_allowed_ssh_cidrs:
-  - 10.20.10.0/24
-
 common_ssh_allow_users:
   - ansible
 
-# Add real human administrators and keys outside the repository.
+# Add human administrators and their public keys here.
 common_admin_users: []

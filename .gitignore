@@ -9,4 +9,9 @@ collections/
 __pycache__/
 *.zip
 .dev/
-inventories/prod/
+.tofu/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tofu/.terraform/
+tofu/terraform.tfstate.d/

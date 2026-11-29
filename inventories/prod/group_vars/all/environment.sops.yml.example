@@ -1,0 +1,39 @@
+---
+# Production environment template.
+#
+# `make generate ENV=prod` renders this file, replaces the generation markers
+# with random credentials, encrypts the result to
+# inventories/prod/group_vars/all/environment.sops.yml, and removes the
+# plaintext copy. Edit the encrypted file with `sops` to replace every
+# <REPLACE_WITH_...> placeholder.
+#
+# Connection, VM, and Proxmox placement values live in infrastructure.sops.yml.
+# The Proxmox API token lives in tofu/prod.sops.yml so Ansible never receives
+# it.
+
+common_firewall_allowed_ssh_cidrs:
+  - "<REPLACE_WITH_SSH_ADMIN_CIDR>"
+
+# DHCP crosses VLANs through the router's DHCP relay. This is the server's
+# own interface and subnet, not the client subnet.
+technitium_lan_interface: "<REPLACE_WITH_LAN_INTERFACE>"
+technitium_server_address: "<REPLACE_WITH_SERVER_ADDRESS>"
+technitium_firewall_lan_cidrs:
+  - "<REPLACE_WITH_SERVER_LAN_CIDR>"
+technitium_firewall_zone: public
+
+technitium_manage_firewall: true
+# Set true only when DHCP is intended. Scopes are configured in the web UI.
+technitium_firewall_allow_dhcp: false
+
+# Console administrators, not DNS clients.
+nginx_allowed_cidrs:
+  - "<REPLACE_WITH_CONSOLE_ADMIN_CIDR>"
+nginx_server_name: "<REPLACE_WITH_CONSOLE_FQDN>"
+nginx_tls_mode: letsencrypt
+nginx_letsencrypt_email: "<REPLACE_WITH_LETSENCRYPT_EMAIL>"
+nginx_cloudflare_api_token: "{{ secret_cloudflare_dns_api_token }}"
+nginx_manage_firewall: true
+
+secret_technitium_admin_password: "__GENERATE_HEX_32__"
+secret_cloudflare_dns_api_token: "<REPLACE_WITH_SCOPED_CLOUDFLARE_TOKEN>"

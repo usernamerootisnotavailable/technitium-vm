@@ -1,0 +1,4 @@
+---
+# Host-specific overrides only. Network and TLS values belong in encrypted
+# group_vars.
+{}

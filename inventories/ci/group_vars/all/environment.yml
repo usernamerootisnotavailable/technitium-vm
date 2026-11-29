@@ -1,0 +1,16 @@
+---
+# Synthetic CI values. Never place real addresses, CIDRs, domains, or
+# credentials here. Test secrets are supplied at runtime with --extra-vars.
+
+common_firewall_allowed_ssh_cidrs:
+  - 192.0.2.0/24
+common_admin_users: []
+
+technitium_manage_firewall: false
+technitium_firewall_allow_dhcp: false
+
+nginx_allowed_cidrs:
+  - 127.0.0.1/32
+nginx_server_name: dns01.ci.invalid
+nginx_tls_mode: selfsigned
+nginx_manage_firewall: false

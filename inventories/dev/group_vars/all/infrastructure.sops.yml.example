@@ -1,0 +1,19 @@
+---
+# Shared infrastructure template for the development container.
+#
+# `make generate ENV=dev` renders this file, encrypts the result to
+# inventories/dev/group_vars/all/infrastructure.sops.yml, and removes the
+# plaintext copy. Ansible loads the encrypted file. There is no dev OpenTofu
+# workspace; production is the only provisioned environment.
+#
+# This file must never contain passwords or tokens. Those live in
+# environment.sops.yml.
+
+ansible_host: "127.0.0.1"
+ansible_port: 2222
+ansible_user: "ansible"
+ansible_ssh_private_key_file: ".dev/ssh/id_ed25519"
+ansible_ssh_common_args: >-
+  -o UserKnownHostsFile=.dev/known_hosts
+  -o StrictHostKeyChecking=yes
+  -o IdentitiesOnly=yes
