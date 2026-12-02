@@ -105,7 +105,7 @@ appliance. The policy script confines this variable to the technitium role.
 - user service active
 - API status healthy
 - 53 listening
-- 5380 loopback-only
+- 5380 loopback-only on every listener
 - Podman rootless
 - low-port sysctl active
 - DNS firewall service enabled

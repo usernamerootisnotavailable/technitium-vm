@@ -75,9 +75,18 @@
     - name: Assert the web console is loopback-only
       ansible.builtin.assert:
         that:
-          - "'127.0.0.1:{{ technitium_web_http_port }}' in technitium_listeners.stdout"
-          - "'0.0.0.0:{{ technitium_web_http_port }}' not in technitium_listeners.stdout"
-        fail_msg: The Technitium web console must be bound to loopback only.
+          - >-
+            technitium_listeners.stdout_lines
+            | select('search', '\s(127\.0\.0\.1|\[::1\]|::1):' ~ technitium_web_http_port ~ '\s')
+            | list | length > 0
+          - >-
+            technitium_listeners.stdout_lines
+            | select('search', ':' ~ technitium_web_http_port ~ '\s')
+            | reject('search', '\s(127\.0\.0\.1|\[::1\]|::1):' ~ technitium_web_http_port ~ '\s')
+            | list | length == 0
+        fail_msg: >-
+          Every listener on the Technitium web console port must be loopback.
+          NGINX is the only supported console path.
         quiet: true
 
     - name: Read the rootless runtime state

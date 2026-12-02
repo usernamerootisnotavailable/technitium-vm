@@ -32,26 +32,39 @@
         fail_msg: nginx is not running.
         quiet: true
 
-    - name: Verify the certificate and key modes
+    - name: Read the TLS certificate metadata
       ansible.builtin.stat:
-        path: "{{ item }}"
-      register: nginx_tls_files
-      loop:
-        - "{{ nginx_tls_cert_path }}"
-        - "{{ nginx_tls_key_path }}"
-      loop_control:
-        label: "{{ item }}"
+        path: "{{ nginx_tls_cert_path }}"
+      register: nginx_tls_cert
 
-    - name: Assert the TLS material is present with restrictive modes
+    - name: Read the TLS private key metadata
+      ansible.builtin.stat:
+        path: "{{ nginx_tls_key_path }}"
+      register: nginx_tls_key
+
+    - name: Assert the TLS certificate is root-owned with mode 0644
       ansible.builtin.assert:
         that:
-          - item.stat.exists
-          - item.stat.mode == '0600' or item.stat.mode == '0644'
-        fail_msg: TLS material is missing or has an unsafe mode.
+          - nginx_tls_cert.stat.exists
+          - nginx_tls_cert.stat.isreg
+          - nginx_tls_cert.stat.mode == '0644'
+          - nginx_tls_cert.stat.pw_name == 'root'
+          - nginx_tls_cert.stat.gr_name == 'root'
+        fail_msg: >-
+          The TLS certificate must be a root-owned regular file with mode 0644.
         quiet: true
-      loop: "{{ nginx_tls_files.results }}"
-      loop_control:
-        label: "{{ item.item }}"
+
+    - name: Assert the TLS private key is root-owned with mode 0600
+      ansible.builtin.assert:
+        that:
+          - nginx_tls_key.stat.exists
+          - nginx_tls_key.stat.isreg
+          - nginx_tls_key.stat.mode == '0600'
+          - nginx_tls_key.stat.pw_name == 'root'
+          - nginx_tls_key.stat.gr_name == 'root'
+        fail_msg: >-
+          The TLS private key must be a root-owned regular file with mode 0600.
+        quiet: true
 
     - name: Read the Certbot timer state
       ansible.builtin.command:
