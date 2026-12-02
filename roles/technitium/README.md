@@ -31,7 +31,7 @@ The role:
 | `technitium_version` | `15.6.2` | Pinned image tag |
 | `technitium_image_digest` | required | Pinned image digest |
 | `technitium_admin_password` | required | Bootstrap-only admin password |
-| `technitium_web_local_addresses` | `[127.0.0.1]` | Must remain loopback |
+| `technitium_web_local_addresses` | `[127.0.0.1]` | Non-empty list of loopback addresses |
 | `technitium_manage_firewall` | `true` | Manage DNS/DHCP services |
 | `technitium_firewall_allow_dhcp` | `false` | Open UDP 67 on the LAN zone |
 | `technitium_lan_interface` | required with firewall | LAN interface |

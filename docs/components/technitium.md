@@ -82,7 +82,9 @@ appliance. The policy script confines this variable to the technitium role.
 - DHCP is configured in the UI.
 - Ansible only opens UDP 67 when `technitium_firewall_allow_dhcp` is true.
 - Technitium requires a static IPv4 address on the matching interface.
-- The host must have a single LAN interface with the default route.
+- The production VM has one interface on one Proxmox VLAN.
+- Clients on other VLANs reach DHCP through the router relay. Do not bridge
+  client VLANs onto the server.
 - DHCP cannot be clustered. Do not run two active servers on one L2 segment.
 
 ## Firewall
@@ -103,7 +105,7 @@ appliance. The policy script confines this variable to the technitium role.
 - user service active
 - API status healthy
 - 53 listening
-- 5380 loopback-only
+- 5380 loopback-only on every listener
 - Podman rootless
 - low-port sysctl active
 - DNS firewall service enabled
@@ -111,8 +113,8 @@ appliance. The policy script confines this variable to the technitium role.
 
 ## Known gaps
 
-- The container harness cannot prove physical switch, VLAN, or firewalld
-  broadcast behavior.
+- The container harness cannot prove physical switch, VLAN, DHCP relay, or
+  firewalld broadcast behavior.
 - The pinned image runs as root inside the container; rootless Podman maps that
   to the unprivileged host user.
 - Application settings are not version-controlled by Ansible.

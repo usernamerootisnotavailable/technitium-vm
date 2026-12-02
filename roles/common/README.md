@@ -33,6 +33,21 @@ The role configures:
 
 See `meta/argument_specs.yml` for the complete interface.
 
+## SSH key management
+
+Ansible owns `authorized_keys` for every account listed in `common_admin_users`
+with an `ssh_keys` entry. Keys not listed are removed on each run, including
+when `ssh_keys` is empty. Removing a key from the encrypted inventory therefore
+revokes it.
+
+Do not list the bootstrap automation account (`ansible`) in
+`common_admin_users`; the role would replace its key with the listed set and
+could lock out the controller.
+
+Removing an account from `common_admin_users` does not delete the account or its
+sudoers file. Disable or remove the account separately, then delete
+`/etc/sudoers.d/90-<name>`.
+
 ## Testing
 
 Molecule disables time, firewall, and SELinux enforcement because the Docker

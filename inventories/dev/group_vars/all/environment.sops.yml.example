@@ -1,0 +1,27 @@
+---
+# Development environment template.
+#
+# `make generate ENV=dev` renders this file, replaces the generation markers
+# with random credentials, encrypts the result to
+# inventories/dev/group_vars/all/environment.sops.yml, and removes the
+# plaintext copy. Edit the encrypted file with `sops` to replace every
+# <REPLACE_WITH_...> placeholder.
+#
+# Connection values live in infrastructure.sops.yml. The values below describe
+# the disposable development container.
+
+common_firewall_allowed_ssh_cidrs: []
+common_admin_users: []
+
+# Application settings are configured in the Technitium web UI. This inventory
+# contains only install-time and server-level values.
+technitium_manage_firewall: false
+technitium_firewall_allow_dhcp: false
+
+nginx_allowed_cidrs:
+  - 127.0.0.1/32
+nginx_server_name: dns01.lab.test
+nginx_tls_mode: selfsigned
+nginx_manage_firewall: false
+
+secret_technitium_admin_password: "__GENERATE_HEX_32__"

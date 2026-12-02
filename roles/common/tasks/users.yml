@@ -14,14 +14,12 @@
 - name: Install administrator SSH keys
   ansible.posix.authorized_key:
     user: "{{ item.name }}"
-    key: "{{ item.ssh_keys | join('\n') }}"
-    exclusive: false
+    key: "{{ item.ssh_keys | default([]) | join('\n') }}"
+    exclusive: true
   loop: "{{ common_admin_users }}"
   loop_control:
     label: "{{ item.name }}"
-  when:
-    - item.ssh_keys is defined
-    - item.ssh_keys | length > 0
+  when: item.ssh_keys is defined
 
 - name: Grant administrator sudo access
   ansible.builtin.template:

@@ -6,7 +6,7 @@ Ansible does not restore zones, records, DHCP scopes, users, or settings.
 ## Goal
 
 Move an existing Technitium 15.x instance to the new AlmaLinux 10 host while
-preserving DNS and DHCP data, then cut over the LAN address.
+preserving DNS and DHCP data, then cut over the address and relay.
 
 ## Before migration
 
@@ -16,14 +16,23 @@ preserving DNS and DHCP data, then cut over the LAN address.
 4. Decide whether the new host will reuse the old IP. The supported plan is to
    build on a temporary static address and move to the old address at cutover.
 5. Confirm the old DHCP server can be taken offline during the window.
-6. Prepare the private production inventory with `make init-prod`.
+6. Generate and edit the encrypted production inventory:
+
+   ```bash
+   make generate ENV=prod
+   sops inventories/prod/group_vars/all/infrastructure.sops.yml
+   sops inventories/prod/group_vars/all/environment.sops.yml
+   sops tofu/prod.sops.yml
+   ```
 
 ## Build the new host
 
 ```bash
-export PROD_INVENTORY=~/.config/technitium-ansible/prod/hosts.yml
-make check-prod PROD_INVENTORY="${PROD_INVENTORY}"
-make deploy-prod PROD_INVENTORY="${PROD_INVENTORY}"
+make tf-check ENV=prod
+make tf-plan ENV=prod
+make tf-apply ENV=prod
+make check-prod
+make deploy-prod
 ```
 
 Keep `technitium_firewall_allow_dhcp: false` until cutover. Do not configure
@@ -45,26 +54,32 @@ DHCP scopes in the UI yet.
 ## Cutover to the old IP
 
 1. Take a final backup of the old instance.
-2. Disable the old DHCP server.
+2. Disable the old DHCP server and its relay target.
 3. Power off the old instance.
-4. Assign the production static IP to the new host.
-5. Run `site.yml` and verify DNS listen endpoints and the private LAN address.
-6. In the Technitium UI, confirm the DHCP scope matches the new static interface.
-7. Set `technitium_firewall_allow_dhcp: true` in the private inventory.
-8. Run `make deploy-prod`.
-9. Enable the DHCP scope in the UI.
-10. Renew a real client lease and verify DNS.
-11. Keep the old host and final archive as cold standby.
+4. Update the production infrastructure file with the old static address,
+   `ansible_host`, gateway, and VLAN; update `technitium_server_address` to
+   match.
+5. Run `make tf-plan ENV=prod`, review, then `make tf-apply ENV=prod`.
+6. Run `site.yml` and verify DNS listen endpoints and the private address.
+7. In the Technitium UI, confirm the DHCP scope matches the new static
+   interface.
+8. Point the router DHCP relay at the new address.
+9. Set `technitium_firewall_allow_dhcp: true` in the encrypted environment file.
+10. Run `make deploy-prod`.
+11. Enable the DHCP scope in the UI.
+12. Renew a real client lease on a relayed VLAN and verify DNS.
+13. Keep the old host and final archive as cold standby.
 
 Changing the host IP may terminate the Ansible SSH connection. Use console or
 IPMI access, a management interface, or reconnect using the new address.
 
 ## Rollback
 
-1. Power off the new host.
-2. Power on the old host.
-3. Re-enable old DHCP.
-4. Verify clients renew.
-5. Keep the new host powered off until the failure is understood.
+1. Point the relay back at the old server.
+2. Power off the new host.
+3. Power on the old host.
+4. Re-enable old DHCP.
+5. Verify clients renew.
+6. Keep the new host powered off until the failure is understood.
 
 Do not run both DHCP servers on the same L2 segment.

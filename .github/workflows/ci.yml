@@ -17,6 +17,7 @@ concurrency:
 env:
   ANSIBLE_CONFIG: ${{ github.workspace }}/ansible.cfg
   ANSIBLE_COLLECTIONS_PATH: ${{ github.workspace }}/collections
+  INVENTORY: inventories/ci/hosts.yml
 
 jobs:
   lint:
@@ -40,18 +41,53 @@ jobs:
         run: yamllint .
       - name: Lint Ansible
         run: ansible-lint
+        env:
+          ANSIBLE_INVENTORY: ${{ env.INVENTORY }}
       - name: Lint shell scripts
         run: shellcheck scripts/*.sh docker/dev/entrypoint.sh
       - name: Check policy
         run: ./scripts/check-policy.sh
+      - name: Check for environment literals
+        run: ./scripts/check-literals.sh
+      - name: Preview environment generation
+        run: |
+          make generate ENV=dev DRY_RUN=1
+          make generate ENV=prod DRY_RUN=1
       - name: Syntax-check playbooks
         run: |
           for playbook in site.yml playbooks/*.yml playbooks/tests/*.yml; do
-            ansible-playbook -i inventories/dev/hosts.yml "${playbook}" --syntax-check
+            ansible-playbook -i "${INVENTORY}" "${playbook}" --syntax-check
           done
       - name: Publish lint success
         if: success()
-        run: echo "::notice title=Lint and policy::lint, policy, shellcheck, and syntax passed."
+        run: echo "::notice title=Lint and policy::lint, policy, literals, shellcheck, and syntax passed."
+
+  tofu:
+    name: OpenTofu format, validation, and lint
+    runs-on: ubuntu-latest
+    needs: lint
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Set up OpenTofu
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4
+        with:
+          tofu_version: "1.12.12"
+          tofu_wrapper: false
+      - name: Set up TFLint
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337
+        with:
+          tflint_version: "v0.66.0"
+          cache: true
+      - name: Initialize OpenTofu
+        run: make tf-init ENV=prod
+      - name: Check formatting
+        run: make tf-fmt ENV=prod
+      - name: Validate
+        run: make tf-validate ENV=prod
+      - name: Lint
+        run: make tf-lint ENV=prod
 
   secret-scan:
     name: Secret scan

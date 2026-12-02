@@ -1,0 +1,4 @@
+---
+# Application settings are configured in the Technitium web UI. This inventory
+# contains only install-time and server-level wiring.
+technitium_admin_password: "{{ secret_technitium_admin_password | mandatory }}"

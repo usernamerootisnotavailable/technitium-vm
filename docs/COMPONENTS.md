@@ -7,6 +7,8 @@
 | Technitium DNS Server | `technitium` | DNS, DHCP, web API | Official container image | Tag + digest |
 | NGINX | `nginx` | Private TLS console proxy | AlmaLinux 10 AppStream | Major version pinned |
 | Certbot | `nginx` | Let's Encrypt DNS-01 | PyPI virtualenv | Exact version pinned |
+| OpenTofu | `tofu/` | Production VM provisioning | OpenTofu release | Exact version pinned |
+| `bpg/proxmox` | `tofu/` | Proxmox provider | OpenTofu registry | Exact version pinned |
 
 ## Verified platform data
 
@@ -19,6 +21,9 @@
 | NGINX | 1.26.x |
 | Certbot | 5.10.0 |
 | certbot-dns-cloudflare | 5.10.0 |
+| OpenTofu | 1.12.12 |
+| bpg/proxmox | 0.124.0 |
+| TFLint | 0.66.0 |
 
 ## Component contracts
 
@@ -37,10 +42,13 @@ Every component:
 | Port | Protocol | Source | Purpose |
 | --- | --- | --- | --- |
 | 53 | TCP/UDP | LAN zone | DNS |
-| 67 | UDP | LAN zone, only when enabled | DHCP |
+| 67 | UDP | Router DHCP relay, only when enabled | DHCP |
 | 443 | TCP | Console administrator CIDRs | NGINX console TLS |
 | 22 | TCP | SSH CIDRs | Administration |
 | 5380 | TCP | Loopback only | Technitium console and API |
+
+The server has one interface on one VLAN. Clients on other VLANs reach DHCP
+through the router relay, not through a locally bridged client subnet.
 
 ## Data ownership
 

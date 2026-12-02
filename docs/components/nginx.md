@@ -74,7 +74,8 @@ Real-host verification must confirm:
 
 - nginx service running
 - pinned major version installed
-- certificate and key present with safe modes
+- certificate present as a root-owned regular file with mode `0644`
+- private key present as a root-owned regular file with mode `0600`
 - HTTPS request through the private listener returns 200 when Technitium is up;
   502 is allowed only in the isolated role test where the backend is absent
 - Certbot timer active in Let's Encrypt mode
