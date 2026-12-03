@@ -4,6 +4,7 @@
     name:
       - nginx
       - python3-pip
+      - python3-packaging
     state: present
 
 - name: Ensure the nginx configuration directory exists

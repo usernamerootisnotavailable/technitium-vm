@@ -57,8 +57,7 @@
       - "{{ nginx_cloudflare_credentials_path }}"
       - --dns-cloudflare-propagation-seconds
       - "{{ nginx_certbot_propagation_seconds }}"
-      - --email
-      - "{{ nginx_letsencrypt_email }}"
+      - --register-unsafely-without-email
       - --agree-tos
       - --non-interactive
       - --cert-name
