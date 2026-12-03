@@ -64,13 +64,6 @@ for required in "${examples[@]}" "${sops_config}" "${renderer}"; do
   }
 done
 
-for output in "${outputs[@]}"; do
-  if [[ -e "${output}" ]]; then
-    echo "Refusing to overwrite existing file: ${output}" >&2
-    exit 1
-  fi
-done
-
 if [[ "${dry_run}" == "true" ]]; then
   if [[ -f "${key_file}" ]]; then
     echo "DRY RUN: would use the existing age key at ${key_file}"
@@ -80,11 +73,22 @@ if [[ "${dry_run}" == "true" ]]; then
   echo "DRY RUN: a matching .sops.yaml creation rule is required before encryption"
   echo "DRY RUN: would render and encrypt:"
   for index in "${!examples[@]}"; do
-    echo "  ${examples[${index}]} -> ${outputs[${index}]}"
+    if [[ -e "${outputs[${index}]}" ]]; then
+      echo "  ${examples[${index}]} -> ${outputs[${index}]} (exists, generation would refuse)"
+    else
+      echo "  ${examples[${index}]} -> ${outputs[${index}]}"
+    fi
   done
   echo "DRY RUN: no files changed"
   exit 0
 fi
+
+for output in "${outputs[@]}"; do
+  if [[ -e "${output}" ]]; then
+    echo "Refusing to overwrite existing file: ${output}" >&2
+    exit 1
+  fi
+done
 
 for command in age-keygen python3 sops; do
   if ! command -v "${command}" >/dev/null 2>&1; then
